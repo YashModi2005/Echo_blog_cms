@@ -1,84 +1,86 @@
-# Echo - AI-Powered Blog Content Management System (CMS)
+# 🚀 Lumina AI: Blog Content Management System
 
-![Lumina AI](https://img.shields.io/badge/AI--Powered-Neural%20Governance-indigo?style=for-the-badge)
-![Flutter](https://img.shields.io/badge/Flutter-3.0+-blue?style=for-the-badge&logo=flutter)
-![Firebase](https://img.shields.io/badge/Backend-Firebase-orange?style=for-the-badge&logo=firebase)
+Welcome to the **Lumina AI Blog CMS**! This project is a premium, AI-powered blogging platform built using **Flutter** and **Firebase**. 
 
-**Echo** is a professional-grade blogging platform that uses **Artificial Intelligence** to automate content moderation. It helps administrators manage high volumes of content by providing smart summaries, safety audits, and neural platform reporting.
+This guide will help you get the project running on your computer in just a few minutes.
 
 ---
 
-## 🔐 User Credentials (Test Accounts)
+## 📋 Prerequisites (What you need first)
 
-Use these accounts to explore all features of the platform:
+Before running the project, make sure you have the following installed:
+1.  **Flutter SDK**: [Download here](https://docs.flutter.dev/get-started/install)
+2.  **Git**: [Download here](https://git-scm.com/downloads)
+3.  **VS Code** (Recommended) or Android Studio.
 
-| Role | Email Address | Password | Access Level |
+---
+
+## 🚀 How to Run the Project (Step-by-Step)
+
+Follow these simple steps to start the application:
+
+### **Step 1: Download the Project**
+Open your terminal (or Command Prompt) and run:
+```bash
+git clone https://github.com/YashModi2005/lumina_blog_cms.git
+cd lumina_blog_cms
+```
+
+### **Step 2: Install Dependencies**
+This will download all the necessary libraries (like Firebase, AI tools, and UI kits):
+```bash
+flutter pub get
+```
+
+### **Step 3: Connect to Firebase (Already Pre-Configured)**
+The project already includes the `lib/firebase_options.dart` file. You don't need to do anything! It is connected to the project backend automatically.
+
+### **Step 4: Launch the App**
+Run the following command to start the app on your Chrome browser:
+```bash
+flutter run -d chrome
+```
+*(If you have an Android Emulator or iPhone Simulator open, just run `flutter run`)*
+
+---
+
+## 🔐 How to Log In (User Credentials)
+
+Once the app starts, use these details to explore the features:
+
+| Role | Email | Password | What can you do? |
 | :--- | :--- | :--- | :--- |
-| **Admin** | `admin123@gmail.com` | `123456` | Full Control (Dashboard, AI Lab, Moderation) |
-| **Author** | `yashumodi2005@gmail.com` | `123456` | Create & Manage own stories |
-
-> [!TIP]
-> You can also create a **New Account** via the Sign-Up page. New accounts start as "User/Author" by default.
+| **Admin** | `admin123@gmail.com` | `123456` | Access AI Dashboard, Moderation, and AI Test Lab. |
+| **Author** | `yashumodi2005@gmail.com` | `123456` | Write blogs and view AI summaries of other posts. |
 
 ---
 
-## 💻 How to Access & Run the Frontend (App)
+## 🧠 Smart AI Features Guide
 
-The frontend is built with **Flutter**. Follow these simple steps to run it:
-
-1.  **Install Flutter**: Ensure you have Flutter installed on your machine.
-2.  **Get Packages**: Open your terminal in the project folder and run:
-    ```bash
-    flutter pub get
-    ```
-3.  **Run the App**:
-    ```bash
-    flutter run
-    ```
-    *   **For Web**: Use `flutter run -d chrome`
-    *   **For Desktop**: Use `flutter run -d windows`
+After logging in as **Admin**, here is how to test the AI:
+1.  **Dashboard**: Look at the top "Neural Command Center" to see the platform's safety score.
+2.  **Moderation**: Go to the "Content" tab to see AI-generated summaries of pending blogs.
+3.  **AI Test Lab**: Go to the "AI Test Lab" in the sidebar. Type any text (try some "mean" words) to see how the AI catches them instantly!
 
 ---
 
-## ☁️ How to Access the Backend (Firebase)
+## ☁️ Backend Access (Firebase Console)
 
-The project is connected to **Firebase** for real-time data storage and authentication.
-
-1.  **Database (Firestore)**:
-    *   All blogs are stored in the `blogs` collection.
-    *   All user profiles are stored in the `users` collection.
-2.  **Authentication**:
-    *   Manage and view all registered users in the Firebase Auth console.
-3.  **Storage**:
-    *   Blog cover images are stored securely in Firebase Cloud Storage.
-4.  **Admin Setup**:
-    *   To make any user an Admin, go to the `users` collection in Firestore and change their `role` field to `admin`.
+The data is stored in the **Firebase Cloud**.
+- **Users**: View all registered people in the `users` collection.
+- **Blogs**: All stories are saved in the `blogs` collection.
+- **Roles**: To make someone an Admin, change their `role` string to `admin` in Firestore.
 
 ---
 
-## ✨ Smart AI Features (Neural Governance)
-
-### 1. **AI Blog Summarizer** (For Readers & Admins)
-- Click the **"✨ AI Summary"** button on any blog page.
-- Logged-in users get a 4-bullet point summary of the content instantly.
-- *Guest users will be prompted to login to unlock this feature.*
-
-### 2. **Admin AI Command Center**
-- **Neural Assistant**: A floating AI agent in the Admin Dashboard that answers questions about platform health.
-- **Toxicity Audit**: Every post is scanned for "Red Flag" keywords. Risk is shown as a **Safety Score (0-100%)**.
-- **AI Test Lab**: A dedicated environment for testing how the AI handles different levels of toxic content.
-
----
-
-## 📂 Project Structure
-- `lib/pages/`: All main screens (Home, Dashboard, AI Lab, etc.)
-- `lib/services/`: Backend logic (Firebase service, AI Governance service).
-- `lib/widgets/`: Reusable UI components (Action bars, AI Assistant bubble).
-- `lib/auth/`: Login and Registration screens.
+## 🛠️ Project Structure (Simple Version)
+- `lib/pages`: The different screens of the app.
+- `lib/services`: The "Brain" of the app (Firebase & AI logic).
+- `lib/widgets`: Small parts like buttons and cards.
 
 ---
 
 ## 👥 Authors
 - **Yash Modi**
 - **Nitya Modi**
-- *Semester VIII, iMSc.IT - GLS University*
+- *GLS University*
