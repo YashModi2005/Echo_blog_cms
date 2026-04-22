@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "175463907035",
+    "project_id": "blog-cms-flutter",
+    "storage_bucket": "blog-cms-flutter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:175463907035:android:c36d1394909aa8415e56fe",
+        "android_client_info": {
+          "package_name": "com.example.blog_cms_flutter"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "175463907035-vcd5hi367rsd8nge1cd13o99tag0vgem.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBCR3UJ9tE_op_zt7S2XIkNYH9hzYGZaRI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "175463907035-vcd5hi367rsd8nge1cd13o99tag0vgem.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
