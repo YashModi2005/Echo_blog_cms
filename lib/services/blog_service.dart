@@ -1,15 +1,12 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 
 class BlogService {
   final CollectionReference blogs =
       FirebaseFirestore.instance.collection('blogs');
-  final FirebaseStorage storage = FirebaseStorage.instance;
 
   // READ PUBLIC BLOGS (ONE-TIME FETCH)
   Future<QuerySnapshot> fetchBlogs() {
@@ -116,18 +113,6 @@ class BlogService {
       'updatedAt': Timestamp.now(),
       'wordCount': content.split(RegExp(r'\s+')).length,
     });
-  }
-
-  // IMAGE UPLOAD TO STORAGE
-  Future<String?> uploadCoverImage(File imageFile, String blogId) async {
-    try {
-      final ref = storage.ref().child('blog_covers').child('$blogId.jpg');
-      await ref.putFile(imageFile);
-      return await ref.getDownloadURL();
-    } catch (e) {
-      print('Error uploading image: $e');
-      return null;
-    }
   }
 
   // UTILITY: Calculate Reading Time

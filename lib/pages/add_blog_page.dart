@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/blog_service.dart';
@@ -27,7 +25,6 @@ class _AddBlogPageState extends State<AddBlogPage> {
   String _selectedCategory = "Technology";
   final List<String> _categories = ["Technology", "Design", "Product", "Engineering", "Business"];
 
-  File? _coverImage;
   String? _manualImageUrl;
   bool _isLoading = false;
   bool _isPreviewMode = false;
@@ -126,20 +123,6 @@ class _AddBlogPageState extends State<AddBlogPage> {
     }
   }
 
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 100, // Ensure maximum quality
-    );
-    if (pickedFile != null) {
-      setState(() {
-        _coverImage = File(pickedFile.path);
-        _hasChanges = true;
-      });
-    }
-  }
-
   Future<void> saveBlog(String status) async {
     if (!_formKey.currentState!.validate()) return;
     
@@ -151,14 +134,13 @@ class _AddBlogPageState extends State<AddBlogPage> {
         return;
       }
 
-      String? finalImageUrl = imageController.text.trim().isEmpty ? null : imageController.text.trim();
+      final String? finalImageUrl = imageController.text.trim().isEmpty ? null : imageController.text.trim();
       final contentText = contentController.text.trim();
 
       // Fetch custom display name from Firestore users collection
       final customDisplayName = _currentAuthorName;
 
 
-      // 1. Create the document FIRST (without the image) to satisfy Storage rules
       await _newBlogRef.set({
         'title': titleController.text.trim(),
         'content': contentText,
@@ -182,26 +164,10 @@ class _AddBlogPageState extends State<AddBlogPage> {
         'wordCount': contentText.split(RegExp(r'\s+')).length,
       });
 
-      // 2. Upload the image if a file was picked
-      if (_coverImage != null) {
-        final uploadedUrl = await blogService.uploadCoverImage(_coverImage!, _newBlogRef.id);
-        if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
-          finalImageUrl = uploadedUrl;
-          // 3. Update the document with the real download URL
-          await _newBlogRef.update({'imageUrl': finalImageUrl});
-        } else {
-          if (mounted) {
-            ToastService.show(context, message: 'Upload failed, showing manual URL if provided', icon: Icons.warning_amber_rounded);
-          }
-        }
-      }
-
       if (!mounted) return;
       
       // Inform the user about the final image status
-      final String imageInfo = finalImageUrl != null 
-          ? (finalImageUrl.contains('firebasestorage') ? 'Image uploaded!' : 'URL saved!')
-          : 'No image attached';
+      final String imageInfo = finalImageUrl != null ? 'URL saved!' : 'No image attached';
       
       ToastService.show(
         context, 
@@ -218,7 +184,6 @@ class _AddBlogPageState extends State<AddBlogPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final size = MediaQuery.of(context).size;
     final isDesktop = size.width > 900;
 
@@ -265,8 +230,6 @@ class _AddBlogPageState extends State<AddBlogPage> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    _buildImageSelectionUI(theme),
-                    const SizedBox(height: 24),
                     _buildFormField(
                       label: 'Cover Image URL (Direct Link)',
                       child: TextFormField(
@@ -274,6 +237,7 @@ class _AddBlogPageState extends State<AddBlogPage> {
                         decoration: _inputDecoration('https://example.com/image.jpg'),
                       ),
                     ),
+                    _buildCoverPreview(),
                     const SizedBox(height: 24),
                     _buildFormField(
                       label: 'Category',
@@ -372,68 +336,41 @@ class _AddBlogPageState extends State<AddBlogPage> {
     );
   }
 
-  Widget _buildImageSelectionUI(ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildFormField(
-          label: 'Story Cover',
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickImage,
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Upload from Device'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.2)),
-                  ),
-                ),
-              ),
-            ],
+  Widget _buildCoverPreview() {
+    if (_manualImageUrl == null || _manualImageUrl!.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Container(
+        height: 180,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: Colors.grey[100],
+          image: DecorationImage(
+            image: NetworkImage(_manualImageUrl!),
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
           ),
         ),
-        if (_coverImage != null || (_manualImageUrl != null && _manualImageUrl!.isNotEmpty))
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Container(
-              height: 180,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: Colors.grey[100],
-                image: DecorationImage(
-                  image: _coverImage != null 
-                    ? FileImage(_coverImage!) as ImageProvider 
-                    : NetworkImage(_manualImageUrl!),
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
+        child: Stack(
+          children: [
+            Positioned(
+              right: 8, top: 8,
+              child: IconButton(
+                icon: const CircleAvatar(
+                  backgroundColor: Colors.white,
+                  radius: 12,
+                  child: Icon(Icons.close, size: 16, color: Colors.red),
                 ),
-              ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 8, top: 8,
-                    child: IconButton(
-                      icon: const CircleAvatar(
-                        backgroundColor: Colors.white,
-                        radius: 12,
-                        child: Icon(Icons.close, size: 16, color: Colors.red),
-                      ),
-                      onPressed: () => setState(() {
-                        _coverImage = null;
-                        _manualImageUrl = null;
-                        imageController.clear();
-                      }),
-                    ),
-                  ),
-                ],
+                onPressed: () => setState(() {
+                  _manualImageUrl = null;
+                  imageController.clear();
+                }),
               ),
             ),
-          ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 

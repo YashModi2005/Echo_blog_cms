@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/blog_service.dart';
@@ -44,7 +42,6 @@ class _EditBlogPageState extends State<EditBlogPage> {
   late String _selectedCategory;
   final List<String> _categories = ["Technology", "Design", "Product", "Engineering", "Business"];
 
-  File? _coverImage;
   String? _existingImageUrl;
   bool _isLoading = false;
   bool _isPreviewMode = false;
@@ -175,30 +172,11 @@ class _EditBlogPageState extends State<EditBlogPage> {
     }
   }
 
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 100, // Ensure maximum quality
-    );
-    if (pickedFile != null) {
-      setState(() {
-        _coverImage = File(pickedFile.path);
-        _hasChanges = true;
-      });
-    }
-  }
-
   Future<void> updateBlog(String? status) async {
     if (!_formKey.currentState!.validate()) return;
     
     setState(() => _isLoading = true);
     try {
-      String? imageUrl = _existingImageUrl;
-      if (_coverImage != null) {
-        imageUrl = await blogService.uploadCoverImage(_coverImage!, widget.blogId);
-      }
-
       final user = FirebaseAuth.instance.currentUser;
       String? actualAuthorName = _currentAuthorName;
 
@@ -208,7 +186,7 @@ class _EditBlogPageState extends State<EditBlogPage> {
         content: contentController.text.trim(),
         category: _selectedCategory,
         authorName: actualAuthorName,
-        imageUrl: imageUrl,
+        imageUrl: _existingImageUrl,
         status: status,
       );
 
@@ -228,7 +206,6 @@ class _EditBlogPageState extends State<EditBlogPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final size = MediaQuery.of(context).size;
     final isDesktop = size.width > 900;
 
@@ -275,8 +252,6 @@ class _EditBlogPageState extends State<EditBlogPage> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    _buildImageSelectionUI(theme),
-                    const SizedBox(height: 24),
                     _buildFormField(
                       label: 'Cover Image URL (Direct Link)',
                       child: TextFormField(
@@ -288,6 +263,7 @@ class _EditBlogPageState extends State<EditBlogPage> {
                         decoration: _inputDecoration('https://example.com/image.jpg'),
                       ),
                     ),
+                    _buildCoverPreview(),
                     const SizedBox(height: 24),
                     _buildFormField(
                       label: 'Category',
@@ -386,69 +362,42 @@ class _EditBlogPageState extends State<EditBlogPage> {
     );
   }
 
-  Widget _buildImageSelectionUI(ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildFormField(
-          label: 'Story Cover',
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickImage,
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Upload from Device'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.2)),
-                  ),
-                ),
-              ),
-            ],
+  Widget _buildCoverPreview() {
+    if (_existingImageUrl == null || _existingImageUrl!.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Container(
+        height: 180,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: Colors.grey[100],
+          image: DecorationImage(
+            image: NetworkImage(_existingImageUrl!),
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
           ),
         ),
-        if (_coverImage != null || (_existingImageUrl != null && _existingImageUrl!.isNotEmpty))
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Container(
-              height: 180,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: Colors.grey[100],
-                image: DecorationImage(
-                  image: _coverImage != null 
-                    ? FileImage(_coverImage!) as ImageProvider 
-                    : NetworkImage(_existingImageUrl!),
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
+        child: Stack(
+          children: [
+            Positioned(
+              right: 8, top: 8,
+              child: IconButton(
+                icon: const CircleAvatar(
+                  backgroundColor: Colors.white,
+                  radius: 12,
+                  child: Icon(Icons.close, size: 16, color: Colors.red),
                 ),
-              ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 8, top: 8,
-                    child: IconButton(
-                      icon: const CircleAvatar(
-                        backgroundColor: Colors.white,
-                        radius: 12,
-                        child: Icon(Icons.close, size: 16, color: Colors.red),
-                      ),
-                      onPressed: () => setState(() {
-                        _coverImage = null;
-                        _existingImageUrl = null;
-                        imageController.clear();
-                        _markAsChanged();
-                      }),
-                    ),
-                  ),
-                ],
+                onPressed: () => setState(() {
+                  _existingImageUrl = null;
+                  imageController.clear();
+                  _markAsChanged();
+                }),
               ),
             ),
-          ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 
