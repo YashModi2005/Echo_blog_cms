@@ -106,7 +106,8 @@ class BlogService {
       'content': content,
       if (authorName != null) 'authorName': authorName,
       if (authorAvatar != null) 'authorAvatar': authorAvatar,
-      if (imageUrl != null) 'imageUrl': imageUrl,
+      // null leaves the cover as it is; empty removes it.
+      if (imageUrl != null) 'imageUrl': imageUrl.trim().isEmpty ? null : imageUrl.trim(),
       'category': category,
       if (status != null) 'status': status,
       'readingTime': readingTime ?? calculateReadingTime(content),
