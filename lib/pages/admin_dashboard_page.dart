@@ -398,7 +398,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     }
 
     return AnimatedScale(
-      scale: _neuralPulse,
+      scale: 1.0,
       duration: const Duration(milliseconds: 1500),
       curve: Curves.easeInOut,
       child: Container(

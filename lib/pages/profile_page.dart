@@ -55,7 +55,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                 if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
                 
                 final data = snapshot.data?.data() as Map<String, dynamic>? ?? {};
-                final email = data['email'] ?? user.email ?? 'No Email';
+                final email = user.email ?? data['email'] ?? 'No Email';
                 final displayName = data['displayName'] ?? email.split('@')[0];
                 final role = data['role'] ?? 'user';
                 final bio = data['bio'] ?? "";
