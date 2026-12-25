@@ -46,12 +46,9 @@ flutter run -d chrome
 
 ## 🔐 How to Log In (User Credentials)
 
-Once the app starts, use these details to explore the features:
+Once the app starts, register your own account with a strong password. New accounts are authors: they can write blogs and view AI summaries of other posts.
 
-| Role | Email | Password | What can you do? |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin123@gmail.com` | `123456` | Access AI Dashboard, Moderation, and AI Test Lab. |
-| **Author** | `yashumodi2005@gmail.com` | `123456` | Write blogs and view AI summaries of other posts. |
+Admins get the AI Dashboard, Moderation and AI Test Lab. The project owner grants this in the Firebase Console by setting `role` to `admin` on the account's `users` document.
 
 ---
 

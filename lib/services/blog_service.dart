@@ -13,7 +13,7 @@ class BlogService {
 
   // READ PUBLIC BLOGS (ONE-TIME FETCH)
   Future<QuerySnapshot> fetchBlogs() {
-    return blogs.get();
+    return blogs.where('status', whereIn: ['published', 'approved']).get();
   }
 
   // READ PUBLIC BLOGS (STREAM)
@@ -53,6 +53,7 @@ class BlogService {
   Stream<QuerySnapshot> getUserBlogs(String email) {
     return blogs
         .where('author', isEqualTo: email)
+        .where('status', whereIn: ['published', 'approved'])
         .snapshots();
   }
 

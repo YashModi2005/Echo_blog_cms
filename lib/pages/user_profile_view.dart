@@ -160,7 +160,7 @@ class UserProfileView extends StatelessWidget {
                                     return BlogCard(
                                       data: blogData,
                                       blogId: blogs[index].id,
-                                      isAdmin: true, 
+                                      isAdmin: false, 
                                       onDelete: () => BlogService().deleteBlog(blogs[index].id),
                                       index: index,
                                     );

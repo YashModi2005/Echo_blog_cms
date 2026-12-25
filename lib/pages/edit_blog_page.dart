@@ -149,6 +149,10 @@ class _EditBlogPageState extends State<EditBlogPage> {
 
   Future<void> _autosave() async {
     if (titleController.text.trim().isEmpty) return;
+    // A live post changes only when the author sends the edit for review.
+    // Callers do not pass the status in, so read it from the post itself.
+    final saved = (await blogService.blogs.doc(widget.blogId).get()).data() as Map<String, dynamic>?;
+    if (!mounted || saved?['status'] == 'published' || saved?['status'] == 'approved') return;
     
     setState(() => _saveStatus = "Saving...");
     try {

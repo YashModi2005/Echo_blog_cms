@@ -1,52 +1,174 @@
 rules_version = '2';
+
+// Anything not allowed below is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    function signedIn() {
+      return request.auth != null;
     }
 
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin';
+    }
+
+    // Names of the fields this write changes.
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ---------------------------------------------------------------- users
     match /users/{userId} {
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow read: if true; // Allow guest access for public profiles
-      allow update: if request.auth != null && request.auth.uid == userId;
+
+      function isSelf() {
+        return signedIn() && request.auth.uid == userId;
+      }
+
+      // A profile may only carry its owner's own sign-in email.
+      function ownEmail() {
+        return !('email' in request.resource.data)
+          || request.resource.data.email.lower() == request.auth.token.email.lower();
+      }
+
+      // Public profiles. Visitors may look up one person at a time (the app
+      // finds authors by email with limit(1)); only admins can list everyone.
+      allow get: if true;
+      allow list: if isAdmin() || request.query.limit <= 1;
+
+      // Nobody can give themselves a role. Make admins in the Firebase console.
+      allow create: if isSelf()
+        && request.resource.data.get('role', 'user') == 'user'
+        && ownEmail();
+
+      allow update: if isSelf()
+        && !changed().hasAny(['role'])
+        && (!changed().hasAny(['email']) || ownEmail());
+
       allow delete: if isAdmin();
 
       match /savedBlogs/{blogId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if isSelf();
       }
     }
 
+    // ---------------------------------------------------------------- blogs
     match /blogs/{blogId} {
-      allow read: if resource.data.status == 'published' || 
-                    resource.data.status == 'approved' || 
-                    resource.data.status == null ||
-                    request.auth != null;
-      
-      allow create: if request.auth != null && 
-                    request.resource.data.status in ['pending', 'draft'];
 
-      allow delete: if request.auth != null && (
-        isAdmin() || 
-        request.auth.token.email == resource.data.author
-      );
-      
-      allow update: if request.auth != null || 
-                    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views']));
-
-      match /comments/{commentId} {
-        allow read: if true;
-        allow create: if request.auth != null;
-        allow delete: if isAdmin() || (
-          request.auth != null && request.auth.token.email == resource.data.author
-        );
+      // 'author' is the email address; some old posts may hold the uid.
+      function isAuthor(post) {
+        return signedIn()
+          && (post.author == request.auth.token.email || post.author == request.auth.uid);
       }
-    }
-    
-    match /{document=**} {
-      allow read: if true;
+
+      // Published posts are public. Drafts and pending posts are for the author
+      // and admins. A reader who saved a post keeps access to it.
+      function canSee(post) {
+        return isAdmin()
+          || post.status in ['published', 'approved']
+          || isAuthor(post)
+          || (signedIn() && request.auth.uid in post.savedBy);
+      }
+
+      // The only change to this list is adding or removing the caller.
+      function onlyMe(field) {
+        let before = resource.data.get(field, []).toSet();
+        let after = request.resource.data.get(field, []).toSet();
+        return after.difference(before).hasOnly([request.auth.uid])
+          && before.difference(after).hasOnly([request.auth.uid]);
+      }
+
+      function sizeChange(field) {
+        return request.resource.data.get(field, []).size() - resource.data.get(field, []).size();
+      }
+
+      function countChange(field) {
+        return request.resource.data.get(field, 0) - resource.data.get(field, 0);
+      }
+
+      function addsView() {
+        return changed().hasOnly(['views']) && countChange('views') == 1;
+      }
+
+      function changesCommentCount() {
+        return signedIn()
+          && changed().hasOnly(['commentsCount'])
+          && countChange('commentsCount') in [-1, 1];
+      }
+
+      function likesOrDislikes() {
+        return signedIn()
+          && changed().hasOnly(['likes', 'likesCount', 'dislikes'])
+          && onlyMe('likes') && sizeChange('likes') in [-1, 0, 1]
+          && onlyMe('dislikes') && sizeChange('dislikes') in [-1, 0, 1]
+          && (countChange('likesCount') == sizeChange('likes')
+              // The app's dislike button removes a like without lowering the count.
+              || (countChange('likesCount') == 0 && sizeChange('likes') == -1
+                  && sizeChange('dislikes') == 1));
+      }
+
+      function savesOrUnsaves() {
+        return signedIn()
+          && changed().hasOnly(['savedBy', 'savesCount'])
+          && onlyMe('savedBy') && sizeChange('savedBy') in [-1, 0, 1]
+          && countChange('savesCount') == sizeChange('savedBy');
+      }
+
+      // Authors can edit their text, but every edit leaves the post as a draft
+      // or waiting for review. Only an admin can publish.
+      function authorEdit() {
+        return isAuthor(resource.data)
+          && changed().hasOnly(['title', 'content', 'category', 'imageUrl', 'authorName',
+                                'authorAvatar', 'status', 'readingTime', 'updatedAt', 'wordCount'])
+          && request.resource.data.status in ['draft', 'pending'];
+      }
+
+      allow read: if canSee(resource.data);
+
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.author == request.auth.token.email
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.status in ['draft', 'pending']
+        && request.resource.data.likes == []
+        && request.resource.data.dislikes == []
+        && request.resource.data.savedBy == []
+        && request.resource.data.views == 0
+        && request.resource.data.likesCount == 0
+        && request.resource.data.savesCount == 0
+        && request.resource.data.commentsCount == 0
+      );
+
+      allow update: if isAdmin()
+        || authorEdit()
+        || (canSee(resource.data)
+            && (addsView() || changesCommentCount() || likesOrDislikes() || savesOrUnsaves()));
+
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.author == request.auth.token.email);
+
+      // ------------------------------------------------------------ comments
+      match /comments/{commentId} {
+
+        function parentPost() {
+          return get(/databases/$(database)/documents/blogs/$(blogId)).data;
+        }
+
+        allow read: if canSee(parentPost());
+
+        allow create: if signedIn()
+          && canSee(parentPost())
+          && request.resource.data.keys().hasOnly(['text', 'author', 'authorUid', 'createdAt'])
+          && request.resource.data.author == request.auth.token.email
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+
+        allow delete: if isAdmin()
+          || (signedIn() && resource.data.author == request.auth.token.email);
+      }
     }
   }
 }
