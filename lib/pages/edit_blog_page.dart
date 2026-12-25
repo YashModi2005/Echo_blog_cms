@@ -389,7 +389,7 @@ class _EditBlogPageState extends State<EditBlogPage> {
                   child: Icon(Icons.close, size: 16, color: Colors.red),
                 ),
                 onPressed: () => setState(() {
-                  _existingImageUrl = null;
+                  _existingImageUrl = ''; // empty, not null: null means "leave unchanged"
                   imageController.clear();
                   _markAsChanged();
                 }),
